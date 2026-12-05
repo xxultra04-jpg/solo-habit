@@ -473,14 +473,7 @@ window.onload = () => {
     updateUI(); 
     checkChatAccess();
 
-    // Исчезновение приветствия
-    setTimeout(() => { 
-        const ws = document.getElementById('welcomeScreen');
-        if(ws) {
-            ws.classList.add('hide');
-            setTimeout(() => ws.remove(), 600); 
-        }
-    }, 2000);
+
 };
 // ====================== ИИ И ЧАТ ======================
 async function evaluateQuestWithGroq(name, subpoints) {
