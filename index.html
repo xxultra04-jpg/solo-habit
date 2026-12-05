@@ -86,7 +86,21 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
 .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#26334e;color:white;border:1px solid var(--border);padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;box-shadow:var(--shadow)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .mobile-nav{display:none}
+
 .small-muted{font-size:12px;color:var(--muted)}
+.profile-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.avatar-wrap{width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid var(--accent);background:var(--panel2);display:grid;place-items:center;flex:none;font-size:42px}
+.avatar-wrap img{width:100%;height:100%;object-fit:cover}
+.profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-field{background:var(--panel2);border:1px solid var(--border);border-radius:14px;padding:13px}
+.profile-field .value{font-size:21px;font-weight:800;margin-top:3px}
+.month-chart{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:4px;align-items:end;height:150px;padding:12px 0 25px;border-bottom:1px solid var(--border)}
+.month-bar-wrap{height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;position:relative;min-width:0}
+.month-bar{width:100%;max-width:18px;min-height:3px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent2))}
+.month-bar-wrap small{position:absolute;bottom:-22px;font-size:9px;color:var(--muted)}
+.chart-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
+@media(max-width:520px){.profile-fields{grid-template-columns:1fr 1fr}.month-chart{gap:2px}}
+
 @media(max-width:760px){
  .app{padding:16px 13px 95px}.layout{display:block}.sidebar{display:none}
  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:5;background:#10182beF;border-top:1px solid var(--border);padding:7px 5px calc(7px + env(safe-area-inset-bottom));justify-content:space-around;backdrop-filter:blur(15px)}
@@ -112,6 +126,7 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
   <button class="nav-btn" data-page="shop"><span>🛍️</span> Магазин</button>
   <button class="nav-btn" data-page="stats"><span>📊</span> Статистика</button>
   <button class="nav-btn" data-page="chat"><span>🤖</span> Чат ИИ</button>
+  <button class="nav-btn" data-page="profile"><span>💾</span> Профиль💾</button>
   <button class="nav-btn" data-page="settings"><span>⚙️</span> Настройки</button>
 </aside>
 <main>
@@ -176,6 +191,50 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
     <p class="small-muted" style="margin:9px 0 0">Для работы ИИ добавь Groq API-ключ в код в строке GROQ_API_KEY.</p>
   </div>
 </section>
+
+<section class="page" id="page-profile">
+  <div class="panel">
+    <h1>Профиль💾</h1>
+    <p class="sub">Твои данные и личный прогресс в Solo Habit.</p>
+    <div class="profile-top" style="margin-top:18px">
+      <div class="avatar-wrap" id="profileAvatar">👤</div>
+      <div style="flex:1;min-width:180px">
+        <h2 id="profileNameHeading" style="margin-bottom:5px">Игрок</h2>
+        <p class="sub" id="profileRank">Новичок</p>
+        <label class="btn secondary small" for="avatarInput" style="display:inline-block;margin-top:8px">📷 Выбрать аватарку</label>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+      </div>
+    </div>
+    <div style="margin-top:18px">
+      <label class="small-muted" for="profileNameInput">Имя пользователя</label>
+      <div class="form-row" style="margin-top:6px">
+        <input class="field" id="profileNameInput" maxlength="24" placeholder="Как тебя называть?">
+        <button class="btn" id="saveProfileName">Сохранить</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>📊 Твоя статистика</h2>
+    <div class="profile-fields">
+      <div class="profile-field"><div class="small-muted">Уровень</div><div class="value" id="profileLevel">1</div></div>
+      <div class="profile-field"><div class="small-muted">Опыт всего</div><div class="value" id="profileXp">0 XP</div></div>
+      <div class="profile-field"><div class="small-muted">Монеты</div><div class="value" id="profileCoins">0 🪙</div></div>
+      <div class="profile-field"><div class="small-muted">Выполнено квестов</div><div class="value" id="profileCompleted">0</div></div>
+      <div class="profile-field"><div class="small-muted">Текущая серия</div><div class="value" id="profileStreak">0 🔥</div></div>
+      <div class="profile-field"><div class="small-muted">Лучшая серия</div><div class="value" id="profileBest">0 дней</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>📅 Активность за месяц</h2><span class="badge" id="monthTotal">0 выполнений</span></div>
+    <p class="small-muted">Количество выполненных квестов за каждый из последних 30 дней.</p>
+    <div class="month-chart" id="monthChart" aria-label="График активности за последние 30 дней"></div>
+    <div class="chart-legend"><span>30 дней назад</span><span>Сегодня</span></div>
+  </div>
+  <div class="panel">
+    <h2>🎒 Коллекция</h2>
+    <p class="sub" id="profileInventory">Пока нет купленных предметов.</p>
+  </div>
+</section>
 <section class="page" id="page-settings">
   <div class="panel"><h1>Настройки</h1><p class="sub">Управление приложением.</p>
     <div class="settings-row"><div><b>Светлая тема</b><div class="small-muted">Изменить внешний вид приложения</div></div><button class="btn secondary small" id="themeToggle">Включить</button></div>
@@ -193,13 +252,14 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
   <button class="nav-btn" data-page="shop"><span>🛍️</span><span>Магазин</span></button>
   <button class="nav-btn" data-page="stats"><span>📊</span><span>Статы</span></button>
   <button class="nav-btn" data-page="chat"><span>🤖</span><span>ИИ</span></button>
+  <button class="nav-btn" data-page="profile"><span>💾</span><span>Профиль</span></button>
 </nav>
 </div>
 <div class="toast" id="toast"></div>
 <script>
 // ВСТАВЬ СЮДА СВОЙ GROQ API-КЛЮЧ МЕЖДУ КАВЫЧКАМИ:
-const GROQ_API_KEY = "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";
-const GROQ_MODEL = "openai/gpt-oss-20b";
+const GROQ_API_KEY = "ВСТАВЬ_СЮДА_СВОЙ_GROQ_API_KEY";
+const GROQ_MODEL = "llama-3.1-8b-instant";
 const STORE = [
  {id:"violet",name:"Фиолетовая тема",desc:"Спокойное фиолетовое оформление.",icon:"💜",price:50,type:"theme",value:"violet"},
  {id:"ocean",name:"Океанская тема",desc:"Свежие синие и бирюзовые оттенки.",icon:"🌊",price:80,type:"theme",value:"ocean"},
@@ -222,7 +282,7 @@ function loadState(){
   const raw=localStorage.getItem("soloHabit_v2");
   if(!raw)return structuredClone(defaultState);
   const saved=JSON.parse(raw);
-  return {...structuredClone(defaultState),...saved,quests:Array.isArray(saved.quests)?saved.quests:[],inventory:Array.isArray(saved.inventory)?saved.inventory:[],chat:Array.isArray(saved.chat)?saved.chat:[]};
+  return {...structuredClone(defaultState),...saved,quests:Array.isArray(saved.quests)?saved.quests:[],inventory:Array.isArray(saved.inventory)?saved.inventory:[],chat:Array.isArray(saved.chat)?saved.chat:[],completionLog:Array.isArray(saved.completionLog)?saved.completionLog:[]};
  }catch(e){return structuredClone(defaultState)}
 }
 function save(){try{localStorage.setItem("soloHabit_v2",JSON.stringify(state))}catch(e){toast("Не удалось сохранить данные")}}
@@ -356,6 +416,53 @@ function renderAchievements(){
  ];
  document.getElementById("achievements").innerHTML=items.map(a=>`<div class="shop-item"><div class="shop-icon">${a[0]}</div><b>${a[1]}</b><p>${a[2]}</p><span class="badge">${a[3]?"Получено ✓":"Не получено"}</span></div>`).join("");
 }
+
+function renderProfile(){
+ const name=String(state.profileName||"Игрок");
+ document.getElementById("profileNameHeading").textContent=name;
+ document.getElementById("profileNameInput").value=name;
+ document.getElementById("profileRank").textContent=state.activeTitle==="Новичок"?rank():state.activeTitle;
+ const avatar=document.getElementById("profileAvatar");
+ avatar.innerHTML=state.avatar?`<img src="${state.avatar}" alt="Аватар пользователя">`:"👤";
+ document.getElementById("profileLevel").textContent=level();
+ document.getElementById("profileXp").textContent=state.xp+" XP";
+ document.getElementById("profileCoins").textContent=state.coins+" 🪙";
+ document.getElementById("profileCompleted").textContent=state.completed;
+ document.getElementById("profileStreak").textContent=state.streak+" 🔥";
+ document.getElementById("profileBest").textContent=state.bestStreak+" дней";
+ const owned=STORE.filter(item=>state.inventory.includes(item.id));
+ document.getElementById("profileInventory").textContent=owned.length?owned.map(item=>item.icon+" "+item.name).join(" · "):"Пока нет купленных предметов.";
+ const today=new Date(); const days=[];
+ for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);days.push(d.toISOString().slice(0,10));}
+ const counts=days.map(day=>state.completionLog.filter(date=>date===day).length);
+ const max=Math.max(1,...counts),total=counts.reduce((a,b)=>a+b,0);
+ document.getElementById("monthTotal").textContent=total+" выполнений";
+ document.getElementById("monthChart").innerHTML=counts.map((count,i)=>`<div class="month-bar-wrap" title="${days[i]}: ${count}"><div class="month-bar" style="height:${Math.max(3,count/max*100)}%"></div><small>${i%5===0||i===29?Number(days[i].slice(8,10)):""}</small></div>`).join("");
+}
+document.getElementById("saveProfileName").onclick=()=>{
+ const value=document.getElementById("profileNameInput").value.trim();
+ if(!value){toast("Введи имя пользователя");return}
+ state.profileName=value.slice(0,24);save();renderProfile();toast("Имя сохранено!");
+};
+document.getElementById("avatarInput").onchange=event=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){toast("Выбери изображение");return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const canvas=document.createElement("canvas"),size=256;canvas.width=size;canvas.height=size;
+   const ctx=canvas.getContext("2d"),scale=Math.max(size/img.width,size/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+   state.avatar=canvas.toDataURL("image/jpeg",.82);save();renderProfile();toast("Аватарка обновлена!");
+  };
+  img.onerror=()=>toast("Не удалось открыть изображение");
+  img.src=reader.result;
+ };
+ reader.onerror=()=>toast("Не удалось прочитать файл");
+ reader.readAsDataURL(file);event.target.value="";
+};
 function renderChat(){
  const box=document.getElementById("chatMessages");
  box.innerHTML='<div class="msg ai">Привет! Я твой помощник в Solo Habit. Можешь спросить меня о привычках, учёбе, мотивации или попросить совет.</div>'+state.chat.map(m=>`<div class="msg ${m.role==="user"?"user":"ai"}">${escapeHTML(m.content)}</div>`).join("");
@@ -384,7 +491,7 @@ document.getElementById("importFile").onchange=async e=>{
  try{
   const data=JSON.parse(await file.text());
   if(!data||!Array.isArray(data.quests)||!Number.isFinite(data.xp)||!Number.isFinite(data.coins))throw new Error("Неверный файл");
-  state={...structuredClone(defaultState),...data,quests:data.quests.map(q=>({id:Number(q.id)||Date.now(),title:String(q.title||"Квест").slice(0,65),tasks:Array.isArray(q.tasks)?q.tasks.map(String).slice(0,5):["Выполни задание"],checks:Array.isArray(q.checks)?q.checks.map(Boolean):[],reward:Math.max(0,Number(q.reward)||25),done:Boolean(q.done)})),inventory:Array.isArray(data.inventory)?data.inventory.filter(id=>STORE.some(s=>s.id===id)):[],chat:Array.isArray(data.chat)?data.chat.slice(-30):[]};
+  state={...structuredClone(defaultState),...data,quests:data.quests.map(q=>({id:Number(q.id)||Date.now(),title:String(q.title||"Квест").slice(0,65),tasks:Array.isArray(q.tasks)?q.tasks.map(String).slice(0,5):["Выполни задание"],checks:Array.isArray(q.checks)?q.checks.map(Boolean):[],reward:Math.max(0,Number(q.reward)||25),done:Boolean(q.done)})),inventory:Array.isArray(data.inventory)?data.inventory.filter(id=>STORE.some(s=>s.id===id)):[],chat:Array.isArray(data.chat)?data.chat.slice(-30):[],completionLog:Array.isArray(data.completionLog)?data.completionLog:[],profileName:String(data.profileName||"Игрок").slice(0,24),avatar:typeof data.avatar==="string"?data.avatar:""};
   save();render();toast("Прогресс импортирован");
  }catch(err){toast("Не удалось импортировать: "+err.message)}
  e.target.value="";
