@@ -134,6 +134,15 @@ body.light{background:#d8d8e8}
     <img src="chibi_closed.png" alt="Chibi">
     <h2>ТВОЙ ПУТЬ НАЧИНАЕТСЯ СЕЙЧАС!</h2>
 </div>
+<script>
+    setTimeout(() => {
+        const ws = document.getElementById('welcomeScreen');
+        if (ws) {
+            ws.style.opacity = '0';
+            setTimeout(() => ws.remove(), 500);
+        }
+    }, 2000);
+</script>
 
 <div id="app">
 <div class="top-bar">
