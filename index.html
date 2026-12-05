@@ -258,8 +258,8 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
 <div class="toast" id="toast"></div>
 <script>
 // ВСТАВЬ СЮДА СВОЙ GROQ API-КЛЮЧ МЕЖДУ КАВЫЧКАМИ:
-const GROQ_API_KEY = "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";
-const GROQ_MODEL = "openai/gpt-oss-20b";
+const GROQ_API_KEY = "ВСТАВЬ_СЮДА_СВОЙ_GROQ_API_KEY";
+const GROQ_MODEL = "llama-3.1-8b-instant";
 const STORE = [
  {id:"violet",name:"Фиолетовая тема",desc:"Спокойное фиолетовое оформление.",icon:"💜",price:50,type:"theme",value:"violet"},
  {id:"ocean",name:"Океанская тема",desc:"Свежие синие и бирюзовые оттенки.",icon:"🌊",price:80,type:"theme",value:"ocean"},
@@ -270,6 +270,7 @@ const STORE = [
 ];
 const defaultState = {
  xp:0,coins:100,completed:0,streak:0,bestStreak:0,lastDoneDate:"",
+ profileName:"Игрок",avatar:"",completionLog:[],
  quests:[
   {id:1,title:"Начни с малого",tasks:["Выпей стакан воды","Сделай 5 минут разминки"],reward:25,done:false,checks:[false,false]},
   {id:2,title:"Порядок вокруг",tasks:["Убери рабочее место","Подготовь вещи на завтра"],reward:25,done:false,checks:[false,false]}
@@ -277,6 +278,13 @@ const defaultState = {
  inventory:[],activeTheme:"default",activeTitle:"Новичок",light:false,chat:[]
 };
 let state = loadState();
+// Older app versions counted completions but did not save their dates.
+// Preserve those completions by placing them on today's bar rather than showing a misleading zero.
+if(!state.completionLog.length && Number(state.completed)>0){
+ const legacyCount=Math.max(Number(state.completed)||0,state.quests.filter(q=>q.done).length);
+ state.completionLog=Array(legacyCount).fill(localDateKey());
+ save();
+}
 function loadState(){
  try{
   const raw=localStorage.getItem("soloHabit_v2");
@@ -288,6 +296,10 @@ function loadState(){
 function save(){try{localStorage.setItem("soloHabit_v2",JSON.stringify(state))}catch(e){toast("Не удалось сохранить данные")}}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
+function localDateKey(date=new Date()){
+ const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
+ return `${y}-${m}-${d}`;
+}
 function level(){return Math.floor(state.xp/100)+1}
 function rank(){const l=level();return l>=20?"Легенда":l>=10?"Ветеран":l>=5?"Опытный":l>=3?"Ученик":"Новичок"}
 function showPage(name){
@@ -356,9 +368,11 @@ function completeQuest(id){
  const checked=q.checks.filter(Boolean).length;
  if(checked<q.tasks.length){toast("Сначала отметь все подпункты!");return}
  q.done=true;state.xp+=q.reward;state.coins+=Math.max(5,Math.round(q.reward/5));state.completed++;
- const today=new Date().toISOString().slice(0,10);
+ const today=localDateKey();
+ state.completionLog=Array.isArray(state.completionLog)?state.completionLog:[];
+ state.completionLog.push(today);
  if(state.lastDoneDate!==today){
-  const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const yesterdayDate=new Date();yesterdayDate.setDate(yesterdayDate.getDate()-1);const yesterday=localDateKey(yesterdayDate);
   state.streak=state.lastDoneDate===yesterday?state.streak+1:1;
   state.lastDoneDate=today;state.bestStreak=Math.max(state.bestStreak,state.streak);
  }
@@ -378,7 +392,13 @@ async function groq(prompt,system="Ты дружелюбный помощник 
 document.getElementById("aiQuestBtn").onclick=async()=>{
  const btn=document.getElementById("aiQuestBtn");btn.disabled=true;btn.textContent="Думаю...";
  try{
-  const answer=await groq("Придумай один простой и полезный квест на каждый день. Верни строго JSON без markdown в формате {\"title\":\"...\",\"tasks\":[\"...\",\"...\"],\"reward\":25}. Не делай персонализацию под цели человека. Подпункты должны быть простыми и безопасными.");
+  const recent=state.quests.slice(0,12).map(q=>q.title+" — "+(q.tasks||[]).join(", ")).join("\n");
+  const categories=["учёба и развитие навыков","спорт и движение","порядок и организация","творчество","полезные бытовые дела","отдых и восстановление","общение и добрые поступки","цифровая гигиена","самодисциплина" ];
+  const category=categories[Math.floor(Math.random()*categories.length)];
+  const prompt=`Придумай ОДИН новый, разнообразный и простой квест для приложения привычек. На этот раз направление: ${category}. Не выбирай утреннюю рутину, зарядку, стакан воды или растяжку, если это не относится к направлению. Не повторяй и не перефразируй недавние квесты из списка ниже. Идея должна быть конкретной, выполнимой за 5–30 минут, безопасной и подходящей подростку. Сделай 1–3 коротких подпункта. Награда 15–35 XP. Верни только корректный JSON без markdown в формате {"title":"...","tasks":["...","..."],"reward":25}.
+Недавние квесты:
+${recent}`;
+  const answer=await groq(prompt);
   const clean=answer.replace(/```json|```/g,"").trim();const q=JSON.parse(clean);
   if(!q.title||!Array.isArray(q.tasks)||!q.tasks.length)throw new Error("ИИ вернул неправильный формат");
   addQuest(q.title,q.tasks,Math.min(50,Math.max(10,Number(q.reward)||25)));
@@ -433,7 +453,7 @@ function renderProfile(){
  const owned=STORE.filter(item=>state.inventory.includes(item.id));
  document.getElementById("profileInventory").textContent=owned.length?owned.map(item=>item.icon+" "+item.name).join(" · "):"Пока нет купленных предметов.";
  const today=new Date(); const days=[];
- for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);days.push(d.toISOString().slice(0,10));}
+ for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);days.push(localDateKey(d));}
  const counts=days.map(day=>state.completionLog.filter(date=>date===day).length);
  const max=Math.max(1,...counts),total=counts.reduce((a,b)=>a+b,0);
  document.getElementById("monthTotal").textContent=total+" выполнений";
