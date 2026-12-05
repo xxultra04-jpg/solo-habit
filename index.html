@@ -258,8 +258,8 @@ textarea.field{width:100%;min-height:85px;resize:vertical}
 <div class="toast" id="toast"></div>
 <script>
 // ВСТАВЬ СЮДА СВОЙ GROQ API-КЛЮЧ МЕЖДУ КАВЫЧКАМИ:
-const GROQ_API_KEY = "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";
-const GROQ_MODEL = "openai/gpt-oss-20b";
+const GROQ_API_KEY = "ВСТАВЬ_СЮДА_СВОЙ_GROQ_API_KEY";
+const GROQ_MODEL = "llama-3.1-8b-instant";
 const STORE = [
  {id:"violet",name:"Фиолетовая тема",desc:"Спокойное фиолетовое оформление.",icon:"💜",price:50,type:"theme",value:"violet"},
  {id:"ocean",name:"Океанская тема",desc:"Свежие синие и бирюзовые оттенки.",icon:"🌊",price:80,type:"theme",value:"ocean"},
@@ -306,6 +306,7 @@ function showPage(name){
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
  if(name==="chat")renderChat();
+ if(name==="profile")renderProfile();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -327,7 +328,7 @@ function render(){
  document.getElementById("themeToggle").textContent=state.light?"Выключить":"Включить";
  document.body.classList.toggle("light",state.light);
  applyTheme();
- renderQuestList();renderHomeQuests();renderShop();renderAchievements();
+ renderQuestList();renderHomeQuests();renderShop();renderAchievements();renderProfile();
 }
 function applyTheme(){
  const themes={
