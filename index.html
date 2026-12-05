@@ -456,12 +456,9 @@ function exportData() { const dataStr = "data:text/json;charset=utf-8," + encode
 function importData(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { try { const imported = JSON.parse(e.target.result); if (imported.quests && imported.xp !== undefined) { state = { ...state, ...imported }; saveState(); updateUI(); showToast('Прогресс импортирован!'); } else { showToast('Неверный файл', true); } } catch (err) { showToast('Ошибка чтения файла', true); } }; reader.readAsText(file); }
 function checkDailyReset() { const today = getTodayStr(); state.quests.forEach(q => { if (q.isDaily && q.completed && q.lastCompletedDate !== today) { q.completed = false; q.subpoints.forEach(sp => sp.done = false); q.lastCompletedDate = today; } }); }
 function checkChatAccess() {
-    const hasKey = !!(state.groqKey || GROQ_API_KEY);
-    document.getElementById('chatAuthWarning').style.display = hasKey ? 'none' : 'block';
-    document.getElementById('chatInterface').style.display = hasKey ? 'block' : 'none';
+    document.getElementById('chatInterface').style.display = 'block';
 }
-
-// ====================== ИНИЦИАЛИЗАЦИЯ ======================
+    ====================== ИНИЦИАЛИЗАЦИЯ ======================
 window.onload = () => { 
     loadState(); 
     updateUI(); 
